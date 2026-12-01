@@ -2,7 +2,7 @@ import { AccessoSpidRichiesto, ClassevivaClient, NonAccesso } from "@classeviva/
 import type { Request } from "express";
 import { Router } from "express";
 import { loadAccounts, publicAccount, saveSpidAccount, upsertAccount } from "../accounts.js";
-import { invalidateUser } from "../cache.js";
+import { cacheProfile, invalidateUser } from "../cache.js";
 import { accountClient, forgetClient, persistSpidSession } from "../clients.js";
 import { asyncRoute, sendClientError } from "../http.js";
 import { getClientByStudentId, setClientByStudentId } from "../session.js";
@@ -110,7 +110,7 @@ router.post("/logout", asyncRoute(async (req, res) => {
   const studentId = req.session.activeStudentId;
   if (studentId) {
     const client = getClientByStudentId(studentId);
-    if (client?.datiUtente?.id) await invalidateUser(client.datiUtente.id);
+    if (client?.datiUtente?.id) await invalidateUser(client.datiUtente.id, cacheProfile(client));
   }
   req.session.activeStudentId = undefined;
   req.session.authenticated = false;

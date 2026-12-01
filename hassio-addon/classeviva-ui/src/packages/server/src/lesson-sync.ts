@@ -2,18 +2,13 @@ import { AccessoSpidRichiesto, NonAccesso, PasswordNonValida } from "@classeviva
 import { loadAccounts, publicAccount, requireSpidLogin } from "./accounts.js";
 import { getLezioni } from "./cache.js";
 import { accountClient } from "./clients.js";
+import { shiftDay } from "./school-dates.js";
 import { clearClientByStudentId, getClientByStudentId } from "./session.js";
 
 const rome = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Rome", dateStyle: "short", timeStyle: "short",
 });
 const notificationId = "classeviva_ui_login_required";
-
-function daysBefore(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - days);
-  return date.toISOString().slice(0, 10);
-}
 
 async function notifyHomeAssistant(message: string): Promise<void> {
   const token = process.env.SUPERVISOR_TOKEN;
@@ -44,8 +39,8 @@ export function createLessonSync(time: string) {
     try {
       const local = rome.format(now);
       const today = local.slice(0, 10);
-      const slot = local.slice(11) >= time ? today : daysBefore(today, 1);
-      const start = daysBefore(today, 7);
+      const slot = local.slice(11) >= time ? today : shiftDay(today, -1);
+      const start = shiftDay(today, -7);
       const accounts = await loadAccounts();
       const ids = new Set(accounts.map(account => account.studentId));
       for (const id of checked.keys()) {

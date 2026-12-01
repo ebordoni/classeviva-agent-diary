@@ -1,77 +1,47 @@
-import { sendClientError } from "../http.js";
-import type { AIProvider } from "@classeviva/core";
-import { AIService, ultimiNGiorni } from "@classeviva/core";
-import type { Request, Response } from "express";
+import { AIService } from "@classeviva/core";
 import { Router } from "express";
-import { getCachedCompiti, getCompiti } from "../cache.js";
+import { getCachedCompiti, getCompiti } from "../homework.js";
+import { asyncRoute, sendClientError } from "../http.js";
 import { requireAuth } from "../middleware/auth.js";
+import { isSchoolDate, schoolToday, shiftDay } from "../school-dates.js";
 
 const router = Router();
 
-/** GET /api/compiti?giorni=7 — restituisce i compiti già in cache (niente AI) */
-router.get("/", requireAuth, async (req: Request, res: Response) => {
-  const client = req.classeviva!;
-  const giorni = parseInt((req.query.giorni as string) ?? "7", 10) || 7;
-  const range = ultimiNGiorni(giorni);
+function recentRange(value: unknown, fallback: number) {
+  const days = value === undefined ? fallback : Number(value);
+  if (!Number.isInteger(days) || days < 1 || days > 30) return;
+  const fine = schoolToday();
+  return { inizio: shiftDay(fine, 1 - days), fine };
+}
+
+router.get("/", requireAuth, asyncRoute(async (req, res) => {
+  const range = recentRange(req.query.giorni, 10);
+  if (!range) return res.status(400).json({ error: "Seleziona un intervallo da 1 a 30 giorni." });
   try {
-    const data = await getCachedCompiti(
-      client.datiUtente!.id,
-      range.inizio,
-      range.fine,
-    );
-    res.json({ ...data, fromCache: true });
-  } catch (err) {
-    await sendClientError(req, res, err);
+    const data = await getCachedCompiti(req.classeviva!, range.inizio, range.fine);
+    return res.json({ ...data, fromCache: true });
+  } catch (error) {
+    return sendClientError(req, res, error);
   }
-});
+}));
 
-router.post("/", requireAuth, async (req: Request, res: Response) => {
-  const client = req.classeviva!;
-
-  const body = req.body as {
-    inizio?: string;
-    fine?: string;
-    giorni?: number;
-    provider?: string;
-    apiKey?: string;
-    model?: string;
-  };
-
-  // AI config: request body ha precedenza sulle variabili d'ambiente
-  const provider = (body.provider ??
-    process.env.AI_PROVIDER ??
-    "openai") as AIProvider;
-  const apiKey = body.apiKey ?? process.env.AI_API_KEY ?? "";
-  const model = body.model ?? process.env.AI_MODEL ?? undefined;
-
-  if (!apiKey) {
-    res.status(400).json({
-      error:
-        "API key AI non configurata. Configura ai_api_key nelle opzioni dell'addon o forniscila nella richiesta.",
-    });
-    return;
-  }
-
-  let dataInizio: string;
-  let dataFine: string;
-
-  if (body.inizio && body.fine) {
-    dataInizio = body.inizio;
-    dataFine = body.fine;
-  } else {
-    const n = body.giorni ?? 10;
-    const range = ultimiNGiorni(n);
-    dataInizio = range.inizio;
-    dataFine = range.fine;
-  }
-
+router.post("/", requireAuth, asyncRoute(async (req, res) => {
+  const { inizio, fine, giorni } = req.body ?? {};
+  const range = inizio !== undefined || fine !== undefined
+    ? typeof inizio === "string" && typeof fine === "string" &&
+      isSchoolDate(inizio) && isSchoolDate(fine) && inizio <= fine &&
+      Date.parse(fine) - Date.parse(inizio) <= 365 * 86_400_000
+      ? { inizio, fine } : undefined
+    : recentRange(giorni, 10);
+  if (!range) return res.status(400).json({ error: "Intervallo di date non valido." });
+  const apiKey = process.env.AI_API_KEY?.trim();
   try {
-    const ai = new AIService({ provider, apiKey, model });
-    const result = await getCompiti(client, dataInizio, dataFine, ai);
-    res.json({ ...result.data, fromCache: result.fromCache });
-  } catch (err) {
-    await sendClientError(req, res, err);
+    const ai = apiKey ? new AIService({ apiKey }) : undefined;
+    const result = await getCompiti(req.classeviva!, range.inizio, range.fine, ai);
+    return res.json({ ...result.data, fromCache: result.fromCache });
+  } catch (error) {
+    return sendClientError(req, res, error);
   }
-});
+}));
 
 export default router;

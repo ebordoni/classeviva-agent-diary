@@ -1,6 +1,6 @@
 name: "Classeviva UI"
-description: "Interfaccia web per il registro Classeviva — consulta voti, lezioni, compiti e altro dal browser."
-version: "2.2.1"
+description: "Raccoglie i compiti di Classeviva dalle lezioni e da Compiti/Materiali."
+version: "3.0.0"
 slug: "classeviva_ui"
 init: false
 

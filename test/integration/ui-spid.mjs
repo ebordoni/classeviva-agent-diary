@@ -32,6 +32,9 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   let portfolioCardDenied = false;
   let includeThirdProfile = false;
   let lessonsUnavailable = false;
+  let lessonsFixture = [];
+  let registryItems = [];
+  let registryStatus = 200;
   const calls = [];
   const originalAdapter = axios.default.defaults.adapter;
   axios.default.defaults.adapter = async config => {
@@ -67,10 +70,13 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
       if (portfolioCardDenied && config.url.includes("/9876543/")) status = 404;
       const selectedId = (crossProfileAccess && config.url.includes("/2345678/")) || (routedProfileReads && config.url.includes("/9876543/")) ? "X2345678A" : id;
       data = { card: { ident: selectedId, usrId: Number(selectedId.slice(1, -1)), usrType: selectedId[0], firstName: "Studente", lastName: "Esempio" } };
+    } else if (config.url.endsWith("/homeworks/index")) {
+      status = registryStatus;
+      data = { items: registryItems };
     } else {
       if (routedProfileReads && config.url.includes("/2345678/")) status = 404;
       if (lessonsUnavailable && config.url.includes("/1234567/lessons/")) status = 503;
-      data = { subjects: [{ id: 1, description: "Italiano", order: 1, teachers: [] }], lessons: [], events: [] };
+      data = { subjects: [{ id: 1, description: "Italiano", order: 1, teachers: [] }], lessons: lessonsFixture, events: [] };
     }
     const response = { status, statusText: "", config, headers: axios.AxiosHeaders.from(headers), data };
     if (status >= 400) throw new axios.AxiosError("PRIVATE_ECHO", "ERR_BAD_RESPONSE", config, {}, response);
@@ -86,6 +92,7 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   app.use("/api/accounts", (await load("packages/server/dist/routes/accounts.js")).default);
   app.use("/api/materie", (await load("packages/server/dist/routes/materie.js")).default);
   app.use("/api/voti", (await load("packages/server/dist/routes/voti.js")).default);
+  app.use("/api/compiti", (await load("packages/server/dist/routes/compiti.js")).default);
   app.use(express.static(path.join(root, 'packages/ui/dist')));
   const server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
@@ -284,4 +291,56 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   await tick("2026-12-03T17:10:00Z");
   assert.equal(lessonCalls(), before + 9);
   assert.equal(notifications.at(-1), "");
+
+  const { getCompiti, getCachedCompiti } = await load("packages/server/dist/homework.js");
+  const client = clients.getClientByStudentId(id);
+  const lesson = { evtId: 1, evtDate: "2026-11-18", subjectDesc: "Italiano", authorName: "Docente", lessonArg: "Esercizi 1-3" };
+  lessonsFixture = [lesson];
+  await getLezioni(client, "2026-11-18", "2026-11-18", true);
+  const downloads = lessonCalls();
+  registryItems = [
+    { homeworkDesc: "Esercizi 1–3.", subjectDesc: "Italiano", teacherName: "Docente",
+      assignmentDate: "2026-11-18", expiryDate: "2026-11-23" },
+    { text: "Preparare la lettura", subjectDesc: "Italiano", date: "2026-11-17", attachments: [{}] },
+  ];
+  const aiCalls = [];
+  const ai = { async estraiCompiti({ lessons }) {
+    aiCalls.push(lessons.map(item => item.lessonArg));
+    return {
+      compiti: lessons.map(item => ({
+        materia: item.subjectDesc, testo: item.lessonArg, data_lezione: item.evtDate, scadenza: "2026-11-23", note: null,
+      })),
+      metadata: { modello_utilizzato: "test/model" },
+    };
+  } };
+  const first = await getCompiti(client, "2026-11-17", "2026-11-18", ai);
+  assert.equal(lessonCalls(), downloads + 1);
+  assert.ok(calls.includes("/students/1234567/lessons/20261117/20261117"));
+  assert.ok(calls.includes("/students/1234567/homeworks/index"));
+  assert.equal(first.data.metadata.totale_lezioni, 1);
+  assert.deepEqual(first.data.compiti.map(item => item.fonte), ["registro", "registro"]);
+  assert.equal(first.data.compiti[1].scadenza, "");
+  const repeated = await getCompiti(client, "2026-11-18", "2026-11-18", ai);
+  assert.equal(repeated.fromCache, true);
+  assert.equal(repeated.data.compiti.length, 1);
+  assert.equal(aiCalls.length, 1);
+  const cachedHomeworks = await getCachedCompiti(client, "2026-11-17", "2026-11-18");
+  assert.equal(cachedHomeworks.metadata.totale_lezioni, 1);
+  assert.equal(lessonCalls(), downloads + 1);
+
+  lessonsFixture = [{ ...lesson, lessonArg: "Leggere il capitolo 4" }];
+  await getLezioni(client, "2026-11-18", "2026-11-18", true);
+  const edited = await getCompiti(client, "2026-11-18", "2026-11-18", ai);
+  assert.deepEqual(aiCalls, [["Esercizi 1-3"], ["Leggere il capitolo 4"]]);
+  assert.equal(edited.data.compiti.length, 2);
+
+  lessonsFixture = [];
+  id = "X2345678A";
+  assert.equal((await post(`/api/accounts/switch/${id}`, {})).status, 200);
+  registryStatus = 401;
+  const unsupported = await post("/api/compiti", { inizio: "2026-11-18", fine: "2026-11-18" });
+  assert.equal(unsupported.status, 200);
+  assert.equal(unsupported.data.metadata.fonte_registro, "non_disponibile");
+  assert.equal((await request("/api/auth/me")).data.user.ident, id);
+  assert.equal((await post("/api/compiti", { giorni: 31 })).status, 400);
 });

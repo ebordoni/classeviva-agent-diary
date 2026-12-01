@@ -216,7 +216,7 @@ test("unsupported mobile features fail explicitly without contacting web APIs", 
   const calls = transport(t, initial);
   const client = await ClassevivaClient.accediConSpid(pa());
   const count = calls.length;
-  for (const operation of [() => client.voti(), () => client.agenda(), () => client.compiti(),
+  for (const operation of [() => client.voti(), () => client.agenda(),
     () => client.functions(), () => client.librettoWebConf(), () => client.note(), () => client.leggiNota("NT", 1),
     () => client.bacheca(), () => client.bachecaLeggi("EV", 1), () => client.didattica(), () => client.didatticaElemento(1)]) {
     await assert.rejects(operation(), FunzionalitaNonDisponibile);

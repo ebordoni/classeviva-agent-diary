@@ -11,12 +11,6 @@ async function importTypeScriptModule(file) {
   return import(`data:text/javascript;base64,${Buffer.from(output).toString("base64")}`);
 }
 
-const gradeUtils = await importTypeScriptModule(
-  new URL("../hassio-addon/classeviva-ui/src/packages/ui/src/gradeUtils.ts", import.meta.url),
-);
-const agendaUtils = await importTypeScriptModule(
-  new URL("../hassio-addon/classeviva-ui/src/packages/ui/src/agendaUtils.ts", import.meta.url),
-);
 const previousWindow = globalThis.window;
 globalThis.window = { location: { pathname: "/" } };
 const api = await importTypeScriptModule(
@@ -25,47 +19,27 @@ const api = await importTypeScriptModule(
 if (previousWindow === undefined) delete globalThis.window;
 else globalThis.window = previousWindow;
 
-function voto(parziale = {}) {
-  return {
-    subjectId: 1,
-    evtDate: "2026-09-17",
-    decimalValue: null,
-    displayValue: "",
-    color: "",
-    periodDesc: "",
-    skillDesc: "",
-    subjectDesc: "",
-    notesForFamily: "",
-    skills: [],
-    ...parziale,
-  };
-}
+const { compitiVisibili } = await importTypeScriptModule(
+  new URL("../hassio-addon/classeviva-ui/src/packages/ui/src/compitiUtils.ts", import.meta.url),
+);
 
-test("il giudizio più specifico prevale su quello contenuto nel testo", () => {
-  assert.equal(
-    gradeUtils.estraiVotoTestuale("Valutazione: gravemente insufficiente"),
-    "GRAVEMENTE INSUFFICIENTE",
-  );
-});
-
-test("la media combina voti numerici e giudizi per skill", () => {
-  const numerico = voto({ decimalValue: 8, displayValue: "8" });
-  const testuale = voto({ skills: [{ skillValueNote: "Ottimo" }] });
-
-  assert.equal(gradeUtils.valoreNumericoVoto(testuale), 9);
-  assert.equal(gradeUtils.calcolaMedia([numerico, testuale]), 8.5);
-});
-
-test("il range predefinito degli avvisi è un intervallo ISO valido", () => {
-  const { inizio, fine } = agendaUtils.defaultAvvisiRange();
-  assert.match(inizio, /^\d{4}-\d{2}-\d{2}$/);
-  assert.match(fine, /^\d{4}-\d{2}-\d{2}$/);
-  assert.ok(inizio <= fine);
+test("l'elenco mostra le scadenze da ieri e usa la data di assegnazione se manca la scadenza", () => {
+  const compiti = [
+    { testo: "Scadenza passata", data_lezione: "2026-10-25", scadenza: "2026-10-30" },
+    { testo: "Ieri", data_lezione: "2026-10-25", scadenza: "2026-10-31" },
+    { testo: "Oggi", data_lezione: "2026-10-25", scadenza: "2026-11-01" },
+    { testo: "Futuro", data_lezione: "2026-10-25", scadenza: "2026-11-05" },
+    { testo: "Senza scadenza, vecchio", data_lezione: "2026-10-30", scadenza: "" },
+    { testo: "Senza scadenza, assegnato ieri", data_lezione: "2026-10-31", scadenza: "" },
+  ];
+  const { oggi, visibili } = compitiVisibili(compiti, new Date("2026-10-31T23:15:00Z"));
+  assert.equal(oggi, "2026-11-01");
+  assert.deepEqual(visibili, [compiti[1], compiti[2], compiti[3], compiti[5]]);
 });
 
 test("la cache dei compiti è distinta per intervallo", () => {
-  assert.deepEqual(api.compitiCachedQueryKey(7), ["compiti-cached", 7]);
-  assert.deepEqual(api.compitiCachedQueryKey(30), ["compiti-cached", 30]);
+  assert.deepEqual(api.compitiCachedQueryKey(7, "G1234567A"), ["compiti-cached", "G1234567A", 7]);
+  assert.deepEqual(api.compitiCachedQueryKey(30, "X2345678A"), ["compiti-cached", "X2345678A", 30]);
 });
 
 test("l'avvio SPID converte la durata sul PC anche con orologi disallineati", async t => {

@@ -11,9 +11,9 @@ registro elettronico Classeviva. Richiede **Node.js 22 o superiore**.
 
 Per contribuire al progetto, consulta [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-La **UI Home Assistant 2.1.0** supporta il collegamento **SPID/CIE** automatico tramite
+La **UI Home Assistant** supporta il collegamento **SPID/CIE** automatico tramite
 Chrome sul PC e conferma sul telefono, senza terminale o codici da copiare, con sessione cifrata e rinnovo
-automatico. Sono disponibili lezioni, materie, assenze e Compiti AI.
+automatico. Dalla 3.0 la Web UI raccoglie i compiti dalle lezioni e da Compiti/Materiali.
 Segui la [procedura di collegamento](./docs/spid-cie.md#ui-210-accesso-automatico-da-home-assistant).
 Il login SPID/CIE di bot e CLI non è ancora integrato.
 
@@ -195,9 +195,10 @@ session_secret: un-segreto-lungo-e-casuale
 ```
 
 `session_secret` è raccomandato su installazioni esposte oltre la rete locale.
-La UI supporta dashboard, lezioni, voti, assenze, compiti estratti con AI,
-avvisi e bacheca; l'add-on è raggiungibile dal pannello laterale tramite
-Ingress oppure direttamente sulla porta configurata `8099`.
+Apri **Compiti**, scegli il periodo e premi **Analizza**. L'add-on riusa le lezioni
+del download giornaliero finché sono aggiornate. Le voci di **Compiti/Materiali**
+si aggiungono quando il profilo consente di leggerle.
+L'add-on è raggiungibile tramite Ingress o dalla porta configurata `8099`.
 
 > Consulta [packages/bot/README.md](./packages/bot/README.md) per i dettagli dei comandi Telegram e delle variabili disponibili.
 > Per il Bot WhatsApp sperimentale consulta [la guida dedicata](./hassio-addon/classeviva-whatsapp-publisher/README.md): usa un client WhatsApp non ufficiale e pubblica solo dopo un opt-in esplicito nel Bot Telegram.

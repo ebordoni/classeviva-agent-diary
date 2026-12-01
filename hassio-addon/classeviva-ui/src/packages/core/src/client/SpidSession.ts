@@ -172,7 +172,7 @@ export class SpidSession {
     return this.#session.accessToken;
   }
 
-  async get<T>(path: string): Promise<AxiosResponse<T>> {
+  async get<T>(path: string, optionalResource = false): Promise<AxiosResponse<T>> {
     if (this.#invalid) throw new AccessoSpidRichiesto();
     let token = this.#refreshing ? await this.#refreshing :
       this.#session.expiresAt > Date.now() + REFRESH_MARGIN ? this.#session.accessToken : await this.renew();
@@ -181,7 +181,8 @@ export class SpidSession {
       try { return await this.#http.get<T>(path, { headers: { "Z-Auth-Token": token } }); }
       catch (error) {
         const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-        if (status !== 401) throw safeError(error);
+        // Il rifiuto di una fonte opzionale può dipendere dai suoi permessi.
+        if (status !== 401 || optionalResource) throw safeError(error);
         if (attempt === 1) {
           this.#invalid = true;
           throw new AccessoSpidRichiesto();

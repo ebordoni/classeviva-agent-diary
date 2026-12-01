@@ -428,9 +428,10 @@ export class ClassevivaClient {
 
   async compiti(): Promise<CompitiResponse> {
     this.verificaConnessione();
-    const r = await this.read<CompitiResponse>(
-      `/students/${this.sid}/homeworks/index`,
-    );
+    const path = `/students/${this.sid}/homeworks/index`;
+    const r = this.#spid
+      ? await this.#spid.get<CompitiResponse>(path, true)
+      : await this.read<CompitiResponse>(path);
     return r.data;
   }
 

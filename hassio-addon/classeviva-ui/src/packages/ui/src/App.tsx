@@ -11,15 +11,8 @@ import {
 import type { AccountInfo } from "./api.ts";
 import { authApi } from "./api.ts";
 import Layout from "./components/Layout.tsx";
-import Assenze from "./pages/Assenze.tsx";
-import Avvisi from "./pages/Avvisi.tsx";
-import Bacheca from "./pages/Bacheca.tsx";
 import Compiti from "./pages/Compiti.tsx";
-import Dashboard from "./pages/Dashboard.tsx";
-import Lezioni from "./pages/Lezioni.tsx";
 import Login from "./pages/Login.tsx";
-import Materie from "./pages/Materie.tsx";
-import Voti from "./pages/Voti.tsx";
 
 function AppRoutes() {
   const location = useLocation();
@@ -57,7 +50,6 @@ function AppRoutes() {
   const userName = data?.user?.nome ?? "";
   const activeStudentId = data?.user?.ident ?? "";
   const accounts: AccountInfo[] = data?.accounts ?? [];
-  const mobileAuth = data?.user?.authType === "spid";
 
   return (
     <Routes>
@@ -79,18 +71,10 @@ function AppRoutes() {
               userName={userName}
               activeStudentId={activeStudentId}
               accounts={accounts}
-              mobileAuth={mobileAuth}
             >
               <Routes>
-                <Route path="/" element={<Dashboard mobileAuth={mobileAuth} />} />
-                <Route path="/lezioni" element={<Lezioni />} />
-                <Route path="/materie" element={<Materie />} />
-                <Route path="/voti" element={mobileAuth ? <Navigate to="/" replace /> : <Voti />} />
-                <Route path="/assenze" element={<Assenze />} />
-                <Route path="/compiti" element={<Compiti />} />
-                <Route path="/avvisi" element={mobileAuth ? <Navigate to="/" replace /> : <Avvisi />} />
-                <Route path="/bacheca" element={mobileAuth ? <Navigate to="/" replace /> : <Bacheca />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="/compiti" element={<Compiti key={activeStudentId} studentId={activeStudentId} />} />
+                <Route path="*" element={<Navigate to="/compiti" replace />} />
               </Routes>
             </Layout>
           }

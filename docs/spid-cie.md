@@ -36,8 +36,9 @@ l’estensione. Per aggiungere un profilo da un diario già aperto usa
 Dalla Web UI 2.2.0 l'add-on scarica le lezioni per ogni profilo salvato
 all'avvio e ogni giorno alle **18:00 (Europa/Roma)**. Puoi cambiare l'orario
 con `lesson_sync_time` nelle opzioni dell'add-on. Il download aggiorna la
-cache della pagina Lezioni per la data corrente e i sette giorni precedenti,
-anche a browser chiuso. I tentativi rimasti in sospeso per errori temporanei
+cache delle lezioni per la data corrente e i sette giorni precedenti,
+anche a browser chiuso. Dalla 3.0 l'analisi dei compiti riusa questi dati e
+scarica solo i giorni mancanti o scaduti. I tentativi rimasti in sospeso per errori temporanei
 vengono ripetuti al controllo successivo, ogni cinque minuti.
 
 Se una sessione va ricollegata o Spaggiari rifiuta le credenziali, compare

@@ -72,99 +72,18 @@ export const authApi = {
 
 // ─── Dati ────────────────────────────────────────────────────────
 
-import type {
-  AgendaResponse,
-  AssenzeResponse,
-  BachecaResponse,
-  CompitiResponse,
-  DidatticaResponse,
-  ElementiDidatticaResponse,
-  LezioniResponse,
-  MaterieResponse,
-  NoteResponse,
-  VotiResponse,
-} from "./types.ts";
-
-export const lezioniApi = {
-  get: (params: { inizio?: string; fine?: string; giorni?: number } = {}) => {
-    const qs = new URLSearchParams();
-    if (params.inizio) qs.set("inizio", params.inizio);
-    if (params.fine) qs.set("fine", params.fine);
-    if (params.giorni) qs.set("giorni", String(params.giorni));
-    return apiFetch<LezioniResponse>(`api/lezioni?${qs}`);
-  },
-};
-
-export const votiApi = {
-  get: () => apiFetch<VotiResponse>("api/voti"),
-};
-
-export const assenzeApi = {
-  get: () => apiFetch<AssenzeResponse>("api/assenze"),
-};
-
-export const agendaApi = {
-  get: (params: { inizio?: string; fine?: string } = {}) => {
-    const qs = new URLSearchParams();
-    if (params.inizio) qs.set("inizio", params.inizio);
-    if (params.fine) qs.set("fine", params.fine);
-    return apiFetch<AgendaResponse>(`api/agenda?${qs}`);
-  },
-};
-
-export const materieApi = {
-  get: () => apiFetch<MaterieResponse>("api/materie"),
-};
+import type { CompitiResponse } from "./types.ts";
 
 export const compitiApi = {
-  get: (params: {
-    inizio?: string;
-    fine?: string;
-    giorni?: number;
-    provider?: string;
-    apiKey?: string;
-    model?: string;
-  }) =>
-    apiFetch<CompitiResponse>("api/compiti", {
-      method: "POST",
-      body: JSON.stringify(params),
-    }),
-  getCached: (giorni = 7) =>
-    apiFetch<CompitiResponse>(`api/compiti?giorni=${giorni}`),
+  get: (giorni: number) => apiFetch<CompitiResponse>("api/compiti", {
+    method: "POST",
+    body: JSON.stringify({ giorni }),
+  }),
+  getCached: (giorni: number) => apiFetch<CompitiResponse>(`api/compiti?giorni=${giorni}`),
 };
 
-export const compitiCachedQueryKey = (giorni: number) =>
-  ["compiti-cached", giorni] as const;
-
-export const noteApi = {
-  get: () => apiFetch<NoteResponse>("api/note"),
-  leggi: (eventCode: string, evtId: number) =>
-    apiFetch<{ success: boolean }>(`api/note/${eventCode}/${evtId}/leggi`, {
-      method: "POST",
-    }),
-};
-
-export const bachecaApi = {
-  get: () => apiFetch<BachecaResponse>("api/bacheca"),
-  leggi: (eventCode: string, pubId: number) =>
-    apiFetch<unknown>(`api/bacheca/${eventCode}/${pubId}/leggi`, {
-      method: "POST",
-    }),
-};
-
-export const didatticaApi = {
-  get: () => apiFetch<DidatticaResponse>("api/didattica"),
-  getFolder: (folderId: number) =>
-    apiFetch<ElementiDidatticaResponse>(`api/didattica/${folderId}`),
-};
-
-export const cacheApi = {
-  invalida: () =>
-    apiFetch<{ success: boolean }>("api/cache/invalida", { method: "POST" }),
-};
-
-// ─── Accounts ────────────────────────────────────────────────────
-
+export const compitiCachedQueryKey = (giorni: number, studentId: string) =>
+  ["compiti-cached", studentId, giorni] as const;
 export const accountsApi = {
   probeSpidProfiles: () => apiFetch<Record<string, unknown>>("api/accounts/spid/profiles-probe", {
     method: "POST", headers: { "X-Classeviva-Request": "1" }, body: "{}",

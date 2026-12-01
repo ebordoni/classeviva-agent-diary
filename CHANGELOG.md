@@ -7,6 +7,10 @@ e il versioning segue [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.0.0] — 2026-12-01
+
+- **Add-on UI 3.0.0:** pagina Compiti con selettore del periodo, riuso delle lezioni del download giornaliero e integrazione della fonte Compiti/Materiali.
+
 ## [2.2.1] — 2026-12-01
 
 - **Add-on UI 2.2.1:** corretto il collegamento SPID/CIE per le utenze ClasseViva del secondo genitore (codici X).

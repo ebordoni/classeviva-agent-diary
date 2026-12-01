@@ -1,3 +1,10 @@
+## 3.0.0 — 2026-12-01
+
+- La Web UI è dedicata ai compiti e mantiene l’accesso e il cambio profilo. Provider, modello e API key si configurano nelle opzioni dell’add-on.
+- L’analisi riusa le lezioni aggiornate dal download giornaliero e scarica solo i giorni mancanti o scaduti. La cache dell’AI si aggiorna se cambia il testo di una lezione o il modello configurato.
+- I compiti di Compiti/Materiali entrano nell’elenco quando il profilo consente di leggerli.
+- L’elenco mostra le scadenze da ieri in avanti e usa la data di assegnazione per i compiti senza scadenza.
+
 ## 2.2.1 — 2026-12-01
 
 - Corretto il collegamento SPID/CIE per le utenze del secondo genitore, con codice ClasseViva che inizia per X.

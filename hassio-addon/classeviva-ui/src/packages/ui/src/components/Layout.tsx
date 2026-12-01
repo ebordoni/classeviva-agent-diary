@@ -103,6 +103,7 @@ export default function Layout({
 
   async function handleSwitch(studentId: string) {
     if (studentId === activeStudentId) return;
+    setError("");
     setSwitching(true);
     try {
       await accountsApi.switch(studentId);

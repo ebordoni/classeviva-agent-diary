@@ -40,7 +40,9 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
     let data;
     let headers = {};
     const auth = () => ({ ident: id, token, expire: new Date(Date.now() + 3600_000).toISOString() });
-    if (config.url === "/auth/spidlogin") { data = auth(); headers["z-spid-rauth"] = "PRIVATE_REFRESH"; }
+    if (config.url.endsWith("?a=aLoginPwd")) {
+      data = { data: { auth: { loggedIn: false, errors: ["PRIVATE_PASSWORD_REJECTION"] } } };
+    } else if (config.url === "/auth/spidlogin") { data = auth(); headers["z-spid-rauth"] = "PRIVATE_REFRESH"; }
     else if (config.url === "/auth/spidrf") {
       refreshes++;
       assert.equal(config.headers.get("Z-Auth-Token"), undefined);
@@ -58,13 +60,13 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
     } else if (config.url.endsWith("/cards")) {
       if (cardsDenied) status = 403;
       data = { cards: [{ ident: id, usrId: Number(id.slice(1, -1)), firstName: "PRIVATE_NAME", token: "PRIVATE_TOKEN" },
-        { ident: "G2345678A", usrId: 9876543, firstName: "PRIVATE_OTHER_NAME" },
+        { ident: "X2345678A", usrId: 9876543, firstName: "PRIVATE_OTHER_NAME" },
         ...(includeThirdProfile ? [{ ident: "G7777777A", usrId: 7777777 }] : [])] };
     } else if (config.url.endsWith("/card")) {
       if (routedProfileReads && config.url.includes("/2345678/")) status = 404;
       if (portfolioCardDenied && config.url.includes("/9876543/")) status = 404;
-      const selectedId = (crossProfileAccess && config.url.includes("/2345678/")) || (routedProfileReads && config.url.includes("/9876543/")) ? "G2345678A" : id;
-      data = { card: { ident: selectedId, usrId: Number(selectedId.slice(1, -1)), usrType: "G", firstName: "Studente", lastName: "Esempio" } };
+      const selectedId = (crossProfileAccess && config.url.includes("/2345678/")) || (routedProfileReads && config.url.includes("/9876543/")) ? "X2345678A" : id;
+      data = { card: { ident: selectedId, usrId: Number(selectedId.slice(1, -1)), usrType: selectedId[0], firstName: "Studente", lastName: "Esempio" } };
     } else {
       if (routedProfileReads && config.url.includes("/2345678/")) status = 404;
       if (lessonsUnavailable && config.url.includes("/1234567/lessons/")) status = 503;
@@ -123,7 +125,12 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   const beforeProbeCalls = calls.length;
   assert.equal((await post("/api/accounts/spid/profiles-probe", {}, { headers: { "X-Classeviva-Request": "" } })).status, 403);
   assert.equal(calls.length, beforeProbeCalls);
-  await accounts.upsertAccount("G2345678A", "PRIVATE_OLD_PASSWORD", "Altro studente");
+  await accounts.upsertAccount("X2345678A", "PRIVATE_OLD_PASSWORD", "Altro studente");
+  const savedPasswordRejected = await post("/api/accounts/switch/X2345678A", {});
+  assert.equal(savedPasswordRejected.status, 409);
+  assert.equal(savedPasswordRejected.data.code, "SAVED_PASSWORD_REJECTED");
+  assert.match(savedPasswordRejected.data.error, /Aggiungi account/);
+  assert.equal((await request("/api/auth/me")).data.user.ident, id);
   const beforeProbeAccounts = await readFile(process.env.ACCOUNTS_PATH, "utf8");
   const profileProbe = await post("/api/accounts/spid/profiles-probe", { studentId: "G9999999A" });
   assert.equal(profileProbe.status, 200);
@@ -189,9 +196,18 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   assert.equal((await accounts.readSpidSession(account)).refreshToken, "PRIVATE_REFRESH_ROTATED");
   assert.equal(refreshes, 2);
 
-  // Aggiunta e passaggio al secondo profilo non altera il primo.
-  id = "G2345678A"; pairing = (await start()).data;
-  assert.equal((await complete(pairing.nonce)).status, 200);
+  // Collega il profilo Genitore 2 già presente come account con password.
+  id = "X2345678A"; pairing = (await start()).data;
+  const second = await complete(pairing.nonce);
+  assert.equal(second.status, 200);
+  assert.equal(second.data.user.ident, id);
+  const secondAccount = (await accounts.loadAccounts()).find(a => a.studentId === id);
+  assert.equal(secondAccount.authType, "spid");
+  assert.equal(secondAccount.password, undefined);
+  clients.clearClientByStudentId(id);
+  assert.equal((await request("/api/auth/me")).data.user.ident, id);
+  assert.equal((await request("/api/materie")).status, 200);
+  assert.equal((await post("/api/accounts/spid/profiles-probe", {})).status, 200);
   id = "G1234567A";
   assert.equal((await post(`/api/accounts/switch/${id}`, {})).data.user.ident, id);
   await accounts.saveSpidAccount({ ...old, expiresAt: Date.now() - 1 });
@@ -201,7 +217,7 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   account = (await accounts.loadAccounts()).find(a => a.studentId === id);
   assert.equal(account.needsLogin, true); assert.equal(account.spidSession, undefined);
   assert.equal((await request("/api/auth/me")).data.authenticated, false);
-  assert.equal((await accounts.loadAccounts()).find(a => a.studentId === "G2345678A").needsLogin, undefined);
+  assert.equal((await accounts.loadAccounts()).find(a => a.studentId === "X2345678A").needsLogin, undefined);
   assert.equal((await request(`/api/accounts/${id}`, { method: "DELETE" })).status, 200);
   assert.equal((await accounts.loadAccounts()).some(a => a.studentId === id), false);
   assert.equal((await post(`/api/accounts/switch/${id}`, {})).status, 404);

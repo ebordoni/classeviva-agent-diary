@@ -12,7 +12,7 @@ function validSecret(value: unknown): value is string {
 }
 
 export function studentIdFromIdent(ident: string): string {
-  const match = /^[GS](\d+)[A-Z]?$/i.exec(ident);
+  const match = /^[GSX](\d+)[A-Z]?$/i.exec(ident);
   if (!match) throw new FormatoNonValido("Il profilo SPID/CIE deve essere un genitore o uno studente.");
   return match[1];
 }

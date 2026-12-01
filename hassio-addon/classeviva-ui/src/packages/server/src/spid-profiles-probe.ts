@@ -30,7 +30,7 @@ export async function probeSpidProfiles(client: ClassevivaClient, savedIds: stri
   await client.card();
   const session = client.esportaSessioneSpid();
   if (!session) throw new Error("SPID_SESSION_REQUIRED");
-  const match = /^[GS](\d+)[A-Z]?$/i.exec(session.ident);
+  const match = /^[GSX](\d+)[A-Z]?$/i.exec(session.ident);
   if (!match) throw new Error("SPID_SESSION_REQUIRED");
   const http = axios.create({ baseURL: "https://web.spaggiari.eu/rest/v1", timeout: 15_000,
     maxRedirects: 0, maxContentLength: 512 * 1024,

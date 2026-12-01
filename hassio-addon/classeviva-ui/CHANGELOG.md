@@ -1,3 +1,8 @@
+## 2.2.1 — 2026-12-01
+
+- Corretto il collegamento SPID/CIE per le utenze del secondo genitore, con codice ClasseViva che inizia per X.
+- Il cambio account spiega come ricollegare un profilo quando ClasseViva rifiuta la password salvata.
+
 ## 2.2.0 — 2026-12-01
 
 - Download delle lezioni in background per tutti i profili, all'avvio e ogni giorno alle 18:00 (Europa/Roma), con orario configurabile.

@@ -324,7 +324,7 @@ export async function probeProfileSwitch(sessions, request = fetch) {
       subjectsReadable: Array.isArray(subjects.subjects), subjectCount: subjects.subjects?.length ?? null });
   }
   const updated = clients.map(client => client.esportaSessioneSpid());
-  const otherId = /^[GS](\d+)[A-Z]?$/i.exec(updated[1].ident)?.[1];
+  const otherId = /^[GSX](\d+)[A-Z]?$/i.exec(updated[1].ident)?.[1];
   if (!otherId) throw new Error("invalidProfile");
   // Both IDs came from separate successful authentications, never from guesses.
   const shared = await api(`v1/students/${otherId}/card`, { session: updated[0] }, request);

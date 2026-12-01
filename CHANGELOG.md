@@ -7,6 +7,10 @@ e il versioning segue [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.2.1] — 2026-12-01
+
+- **Add-on UI 2.2.1:** corretto il collegamento SPID/CIE per le utenze ClasseViva del secondo genitore (codici X).
+
 ## [2.2.0] — 2026-12-01
 
 - **Add-on UI 2.2.0:** download giornaliero delle lezioni e notifica Home Assistant per gli account da ricollegare.

@@ -1,3 +1,4 @@
+import { PasswordNonValida } from "@classeviva/core";
 import { Router } from "express";
 import { loadAccounts, publicAccount, removeAccount } from "../accounts.js";
 import { accountClient, forgetClient } from "../clients.js";
@@ -45,7 +46,15 @@ router.post("/switch/:studentId", asyncRoute(async (req, res) => {
     await activate(req, studentId);
     return res.json({ success: true, user: { nome: client.nomeCompleto, ident: studentId,
       authType: account.authType === "spid" ? "spid" : "password" } });
-  } catch (error) { return sendClientError(req, res, error, studentId); }
+  } catch (error) {
+    if (error instanceof PasswordNonValida) {
+      return res.status(409).json({
+        code: "SAVED_PASSWORD_REJECTED",
+        error: "Accesso con la password salvata non riuscito. Usa «Aggiungi account» per collegare questo profilo con SPID/CIE o aggiorna la password.",
+      });
+    }
+    return sendClientError(req, res, error, studentId);
+  }
 }));
 
 export default router;

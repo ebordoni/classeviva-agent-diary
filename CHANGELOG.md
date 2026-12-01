@@ -7,6 +7,11 @@ e il versioning segue [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.2.0] — 2026-12-01
+
+- **Add-on UI 2.2.0:** download giornaliero delle lezioni e notifica Home Assistant per gli account da ricollegare.
+- **Add-on UI 2.2.0:** corretto l'avvio SPID/CIE con orologi disallineati tra server e browser.
+
 ## [2.1.4] — 2026-10-22
 
 ### Migliorato

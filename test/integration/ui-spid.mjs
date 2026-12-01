@@ -31,6 +31,7 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   let routedProfileReads = false;
   let portfolioCardDenied = false;
   let includeThirdProfile = false;
+  let lessonsUnavailable = false;
   const calls = [];
   const originalAdapter = axios.default.defaults.adapter;
   axios.default.defaults.adapter = async config => {
@@ -66,6 +67,7 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
       data = { card: { ident: selectedId, usrId: Number(selectedId.slice(1, -1)), usrType: "G", firstName: "Studente", lastName: "Esempio" } };
     } else {
       if (routedProfileReads && config.url.includes("/2345678/")) status = 404;
+      if (lessonsUnavailable && config.url.includes("/1234567/lessons/")) status = 503;
       data = { subjects: [{ id: 1, description: "Italiano", order: 1, teachers: [] }], lessons: [], events: [] };
     }
     const response = { status, statusText: "", config, headers: axios.AxiosHeaders.from(headers), data };
@@ -109,6 +111,7 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   assert.equal((await post("/api/accounts/spid/profiles-probe", {})).status, 401);
   assert.equal((await post("/api/auth/spid/start", {}, { headers: { "X-Classeviva-Request": "" } })).status, 403);
   let pairing = (await start()).data;
+  assert.ok(pairing.expiresInMs > 0 && pairing.expiresInMs <= 300_000);
   assert.equal((await post("/api/auth/spid/complete", { nonce: pairing.nonce, paToken: "PRIVATE_PA" }, { other: true })).status, 400);
   assert.equal(calls.length, 0);
   assert.equal((await complete(pairing.nonce)).status, 200);
@@ -202,4 +205,67 @@ test("UI SPID linking, restart, refresh, revocation and account removal", async 
   assert.equal((await request(`/api/accounts/${id}`, { method: "DELETE" })).status, 200);
   assert.equal((await accounts.loadAccounts()).some(a => a.studentId === id), false);
   assert.equal((await post(`/api/accounts/switch/${id}`, {})).status, 404);
+
+  deny = false;
+  assert.equal((await complete((await start()).data.nonce)).status, 200);
+  const { createLessonSync } = await load("packages/server/dist/lesson-sync.js");
+  const { getLezioni } = await load("packages/server/dist/cache.js");
+  const notifications = [];
+  const originalFetch = globalThis.fetch;
+  const originalSupervisorToken = process.env.SUPERVISOR_TOKEN;
+  process.env.SUPERVISOR_TOKEN = "test-only-supervisor";
+  t.after(() => {
+    if (originalSupervisorToken === undefined) delete process.env.SUPERVISOR_TOKEN;
+    else process.env.SUPERVISOR_TOKEN = originalSupervisorToken;
+  });
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (!url.startsWith("http://supervisor/")) return originalFetch(url, options);
+    const body = JSON.parse(options.body);
+    assert.equal(options.headers.Authorization, "Bearer test-only-supervisor");
+    assert.equal(body.notification_id, "classeviva_ui_login_required");
+    const action = body.message ? "create" : "dismiss";
+    assert.equal(url, `http://supervisor/core/api/services/persistent_notification/${action}`);
+    notifications.push(body.message ?? "");
+    return new Response("[]");
+  });
+  const sync = createLessonSync("18:00");
+  const tick = time => sync(new Date(time));
+  const lessonCalls = () => calls.filter(url => url.includes("/lessons/")).length;
+  const before = lessonCalls();
+
+  await tick("2026-12-01T16:55:00Z");
+  assert.equal(lessonCalls(), before + 2);
+  assert.ok(calls.includes("/students/1234567/lessons/20261124/20261201"));
+  const cached = await getLezioni(clients.getClientByStudentId(id), "2026-11-24", "2026-12-01");
+  assert.equal(cached.fromCache, true);
+  await tick("2026-12-01T16:59:00Z");
+  assert.equal(lessonCalls(), before + 2);
+  await tick("2026-12-01T17:00:00Z");
+  assert.equal(lessonCalls(), before + 4);
+
+  lessonsUnavailable = true;
+  await tick("2026-12-02T17:00:00Z");
+  assert.equal(lessonCalls(), before + 6);
+  assert.deepEqual(notifications, [""]);
+  lessonsUnavailable = false;
+  await tick("2026-12-02T17:05:00Z");
+  assert.equal(lessonCalls(), before + 7);
+
+  const saved = await accounts.loadAccounts();
+  const active = await accounts.readSpidSession(saved.find(a => a.studentId === id));
+  await accounts.saveSpidAccount({ ...active, expiresAt: Date.now() - 1 });
+  clients.clearClientByStudentId(id);
+  deny = true;
+  await tick("2026-12-03T17:00:00Z");
+  assert.equal(lessonCalls(), before + 8);
+  assert.match(notifications.at(-1), /Download delle lezioni sospeso/);
+  assert.equal((await accounts.loadAccounts()).find(a => a.studentId === id).needsLogin, true);
+  await tick("2026-12-03T17:05:00Z");
+  assert.equal(notifications.length, 2);
+
+  deny = false;
+  assert.equal((await complete((await start()).data.nonce)).status, 200);
+  await tick("2026-12-03T17:10:00Z");
+  assert.equal(lessonCalls(), before + 9);
+  assert.equal(notifications.at(-1), "");
 });

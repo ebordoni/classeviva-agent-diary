@@ -70,7 +70,7 @@ router.post("/spid/start", asyncRoute(async (req, res) => {
   req.session.spidLinkStartedAt = Date.now();
   const entry = pairing.start(req.sessionID);
   await new Promise<void>((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
-  return res.json(entry);
+  return res.json({ ...entry, expiresInMs: Math.max(0, entry.expiresAt - Date.now()) });
 }));
 
 router.post("/spid/complete", asyncRoute(async (req, res) => {

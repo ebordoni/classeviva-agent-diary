@@ -67,3 +67,14 @@ test("la cache dei compiti è distinta per intervallo", () => {
   assert.deepEqual(api.compitiCachedQueryKey(7), ["compiti-cached", 7]);
   assert.deepEqual(api.compitiCachedQueryKey(30), ["compiti-cached", 30]);
 });
+
+test("l'avvio SPID converte la durata sul PC anche con orologi disallineati", async t => {
+  const now = 1_000_000;
+  t.mock.method(Date, "now", () => now);
+  for (const skew of [120_000, -480_000]) {
+    const response = { nonce: "a".repeat(64), expiresAt: now + skew + 299_500, expiresInMs: 299_500 };
+    const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(response));
+    assert.deepEqual(await api.authApi.startSpid(), { nonce: response.nonce, expiresAt: now + 299_500 });
+    fetch.mock.restore();
+  }
+});

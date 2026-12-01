@@ -1,3 +1,9 @@
+## 2.2.0 — 2026-12-01
+
+- Download delle lezioni in background per tutti i profili, all'avvio e ogni giorno alle 18:00 (Europa/Roma), con orario configurabile.
+- Notifica persistente in Home Assistant per i profili da ricollegare. Gli errori temporanei vengono riprovati senza segnalare la perdita della sessione.
+- L'avvio SPID/CIE tollera il disallineamento degli orologi tra Home Assistant e Chrome.
+
 ## 2.1.4 — 2026-10-22
 
 - Diagnostica del cambio profilo estesa alle letture reali di materie e lezioni per i profili restituiti da Spaggiari, confrontando ID del codice account e `usrId` senza mostrarne i valori.

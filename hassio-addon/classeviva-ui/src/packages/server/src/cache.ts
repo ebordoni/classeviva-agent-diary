@@ -54,8 +54,9 @@ async function getOrFetch<T>(
   cacheKey: string,
   ttl: number,
   fetcher: () => Promise<T>,
+  refresh = false,
 ): Promise<{ data: T; fromCache: boolean }> {
-  const cached = await store.get<T>(cacheKey);
+  const cached = refresh ? undefined : await store.get<T>(cacheKey);
   if (cached !== undefined) {
     return { data: cached, fromCache: true };
   }
@@ -68,11 +69,13 @@ export async function getLezioni(
   client: ClassevivaClient,
   inizio: string,
   fine: string,
+  refresh = false,
 ): Promise<{ data: LezioniResponse; fromCache: boolean }> {
   return getOrFetch(
     key("lezioni", client.datiUtente!.id, inizio, fine),
     TTL.lezioni,
     () => client.lezioniDaA(inizio, fine),
+    refresh,
   );
 }
 

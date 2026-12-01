@@ -31,6 +31,22 @@ Se la UI era già aperta durante l’installazione, ricaricala prima di abilitar
 l’estensione. Per aggiungere un profilo da un diario già aperto usa
 **Aggiungi account** nella barra superiore.
 
+### Download giornaliero e avviso in Home Assistant
+
+Dalla Web UI 2.2.0 l'add-on scarica le lezioni per ogni profilo salvato
+all'avvio e ogni giorno alle **18:00 (Europa/Roma)**. Puoi cambiare l'orario
+con `lesson_sync_time` nelle opzioni dell'add-on. Il download aggiorna la
+cache della pagina Lezioni per la data corrente e i sette giorni precedenti,
+anche a browser chiuso. I tentativi rimasti in sospeso per errori temporanei
+vengono ripetuti al controllo successivo, ogni cinque minuti.
+
+Se una sessione va ricollegata o Spaggiari rifiuta le credenziali, compare
+una notifica persistente in Home Assistant con i profili interessati.
+Apri **Classeviva → Aggiungi account** e ripeti il collegamento per il
+profilo indicato. L'avviso si chiude dopo il ripristino degli accessi e
+l'esito del controllo successivo. Il digest Telegram e il publisher
+WhatsApp continuano a usare la configurazione del bot.
+
 ### Collegare due figli o account
 
 L’implementazione attuale collega il solo profilo selezionato su Spaggiari. Per

@@ -41,9 +41,19 @@ export interface MeResponse {
 }
 
 export const authApi = {
-  startSpid: () => apiFetch<{ nonce: string; expiresAt: number }>("api/auth/spid/start", {
-    method: "POST", headers: { "X-Classeviva-Request": "1" }, body: "{}",
-  }),
+  async startSpid() {
+    const { nonce, expiresAt, expiresInMs } = await apiFetch<{
+      nonce: string; expiresAt: number; expiresInMs?: number;
+    }>("api/auth/spid/start", {
+      method: "POST", headers: { "X-Classeviva-Request": "1" }, body: "{}",
+    });
+    if (expiresInMs === undefined) return { nonce, expiresAt };
+    if (!Number.isFinite(expiresInMs) || expiresInMs <= 0) {
+      throw new Error("Collegamento scaduto. Avvia nuovamente l’accesso.");
+    }
+    // UI ed estensione usano l'orologio del PC. Il server conserva la propria scadenza.
+    return { nonce, expiresAt: Date.now() + expiresInMs };
+  },
   completeSpid: (nonce: string, paToken: string) => apiFetch<{ success: boolean }>("api/auth/spid/complete", {
     method: "POST", headers: { "X-Classeviva-Request": "1" }, body: JSON.stringify({ nonce, paToken }),
   }),

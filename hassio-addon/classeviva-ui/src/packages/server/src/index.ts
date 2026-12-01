@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { syncConfigAccounts } from "./accounts.js";
+import { startLessonSync } from "./lesson-sync.js";
 import accountsRouter from "./routes/accounts.js";
 import agendaRouter from "./routes/agenda.js";
 import assenzeRouter from "./routes/assenze.js";
@@ -78,7 +79,7 @@ app.get(/^(?!\/api).*/, (_req, res) => {
   res.sendFile(path.join(uiDistPath, "index.html"));
 });
 
-app.listen(port, "0.0.0.0", () => {
+app.listen(port, "0.0.0.0", async () => {
   console.log(`[classeviva-ui] Server avviato su porta ${port}`);
 
   // Sincronizza account da configurazione addon (ACCOUNTS_CONFIG env var)
@@ -90,7 +91,7 @@ app.listen(port, "0.0.0.0", () => {
         password: string;
       }>;
       if (Array.isArray(configAccounts) && configAccounts.length > 0) {
-        syncConfigAccounts(configAccounts).then(() => {
+        await syncConfigAccounts(configAccounts).then(() => {
           console.log(
             `[classeviva-ui] Sincronizzati ${configAccounts.length} account da configurazione`,
           );
@@ -100,4 +101,5 @@ app.listen(port, "0.0.0.0", () => {
       console.warn("[classeviva-ui] ACCOUNTS_CONFIG non valido, ignorato");
     }
   }
+  startLessonSync();
 });

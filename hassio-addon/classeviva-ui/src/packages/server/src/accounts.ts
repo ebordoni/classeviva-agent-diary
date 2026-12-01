@@ -100,9 +100,15 @@ export async function saveSpidAccount(session: SessioneSpid, nome?: string, only
   });
 }
 
-export async function requireSpidLogin(studentId: string): Promise<void> {
-  await mutate(accounts => accounts.map(a => a.studentId === studentId && a.authType === "spid"
-    ? { studentId: a.studentId, nome: a.nome, authType: "spid", needsLogin: true } : a));
+export async function requireSpidLogin(studentId: string, previous?: SessioneSpid): Promise<void> {
+  await mutate(async accounts => {
+    const index = accounts.findIndex(a => a.studentId === studentId && a.authType === "spid");
+    if (index < 0 || accounts[index].needsLogin) return accounts;
+    const account = accounts[index];
+    if (previous && (await readSpidSession(account)).paToken !== previous.paToken) return accounts;
+    accounts[index] = { studentId, nome: account.nome, authType: "spid", needsLogin: true };
+    return accounts;
+  });
 }
 
 export async function upsertAccount(studentId: string, password: string, nome?: string): Promise<void> {
